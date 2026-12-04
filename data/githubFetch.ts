@@ -143,9 +143,9 @@ export async function fetchCommitCount(owner: string, repo: string): Promise<num
  * @param ownerId - The numeric account ID to match against each author
  * @returns The matching author's activity, or null for empty/unavailable repositories
  */
-export async function fetchContributorStats(owner: string, repo: string, ownerId: number): Promise<ContributorActivity | null> {
+export async function fetchContributorStats(owner: string, repo: string, ownerId: number): Promise<ContributorActivity | null | undefined> {
   const url = `${API_BASE}/repos/${owner}/${repo}/stats/contributors`;
-  for(let attempt = 0; attempt < 3; attempt++) {
+  for(let attempt = 1; attempt <= 5; attempt++) {
     const request = await restRequest('loc_stats', url, [200, 202, 204]);
     if(request.status === 200) {
       const activities = await request.json() as ContributorActivity[];
@@ -154,7 +154,12 @@ export async function fetchContributorStats(owner: string, repo: string, ownerId
     if(request.status === 204) {
       return null; // empty repository
     }
-    await new Promise((resolve) => setTimeout(resolve, 1000)); // let GitHub finish compiling
+
+    if(attempt < 5) {
+      await new Promise((resolve) => setTimeout(resolve, 3000 * attempt)); // let GitHub finish compiling
+    }
   }
-  throw new Error(`loc_stats is still compiling statistics after 3 attempts for ${owner}/${repo} ${JSON.stringify(REST_CALL_COUNT)}`);
+  // throw new Error(`loc_stats is still compiling statistics after 3 attempts for ${owner}/${repo} ${JSON.stringify(REST_CALL_COUNT)}`);
+
+  return undefined // not ready yet, caller keeps the cached line and retries next run
 }
