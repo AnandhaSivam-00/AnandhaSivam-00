@@ -136,7 +136,11 @@ async function cacheBuilder(
 
         if(cachedCount !== String(totalCount)) { // if the commit count has changed, update loc for that repo
           const stats = await fetchContributorStats(owner, repoName, OWNER_ID);
-          if(stats === null) { // empty repository or the user has no commits on the default branch
+          if(stats === undefined) {
+            console.warn(`loc_stats not ready for ${repo.full_name}; keeping cached values, will retry next run`);
+            continue;
+          }
+          else if(stats === null) { // empty repository or the user has no commits on the default branch
             data[index] = `${repoHash} ${totalCount} 0 0 0\n`;
           } 
           else {
